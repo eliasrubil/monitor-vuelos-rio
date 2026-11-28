@@ -122,6 +122,20 @@ class AlertsConfig:
 
 
 @dataclass
+class SpecialSearchConfig:
+    """Búsqueda puntual (--special): un viaje con fechas fijas para un grupo repartido en varias reservas."""
+
+    origin: str = "BUE"
+    destination: str = "GIG"
+    depart_dates: list = field(default_factory=list)
+    return_dates: list = field(default_factory=list)
+    splits: list = field(default_factory=lambda: [[1, 3], [2, 2], [1, 1, 2], [4]])
+    max_stops: int = 1
+    top_n: int = 10
+    links_for_top: int = 3           # links de reserva para los grupos de las N mejores combinaciones
+
+
+@dataclass
 class ScheduleConfig:
     stop_after: Optional[dt.date] = None
 
@@ -141,6 +155,7 @@ class Config:
     detection: DetectionConfig = field(default_factory=DetectionConfig)
     alerts: AlertsConfig = field(default_factory=AlertsConfig)
     schedule: ScheduleConfig = field(default_factory=ScheduleConfig)
+    special_search: SpecialSearchConfig = field(default_factory=SpecialSearchConfig)
     database: DatabaseConfig = field(default_factory=DatabaseConfig)
     airport_names: dict[str, str] = field(default_factory=dict)
     airline_names: dict[str, str] = field(default_factory=dict)
@@ -185,6 +200,7 @@ _NESTED = {
     "DetectionConfig": DetectionConfig,
     "AlertsConfig": AlertsConfig,
     "ScheduleConfig": ScheduleConfig,
+    "SpecialSearchConfig": SpecialSearchConfig,
     "DatabaseConfig": DatabaseConfig,
 }
 
@@ -239,6 +255,13 @@ def _validate(cfg: Config) -> Config:
                               f"(se puede usar {sorted(OVERRIDABLE)})")
         if any(int(v) < 0 for v in values.values()):
             raise ConfigError(f"optimization.destination_overrides.{dest}: los valores deben ser >= 0")
+    sp = cfg.special_search
+    sp.origin, sp.destination = sp.origin.upper(), sp.destination.upper()
+    sp.depart_dates = sorted(_as_date(x, "special_search.depart_dates") for x in sp.depart_dates or [])
+    sp.return_dates = sorted(_as_date(x, "special_search.return_dates") for x in sp.return_dates or [])
+    sp.splits = [[int(n) for n in split] for split in sp.splits or []]
+    if any(not 1 <= n <= 9 for split in sp.splits for n in split if n):
+        raise ConfigError("special_search.splits: cada grupo debe tener entre 1 y 9 personas")
     d = cfg.detection
     d.absolute_threshold_by_destination = {
         str(k).upper(): float(v) for k, v in (d.absolute_threshold_by_destination or {}).items()}
