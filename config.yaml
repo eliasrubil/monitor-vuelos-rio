@@ -95,6 +95,19 @@ alerts:
   summary_top_n: 5
   booking_links: true          # pide el link de reserva solo para itinerarios alertados
 
+# Búsqueda especial (se corre a mano: Actions -> Run workflow -> special). No usa el monitoreo regular.
+# Un viaje BUE <-> GIG con fechas fijas para 4 personas repartidas en reservas separadas (cada reserva puede ir
+# en otro vuelo u horario, con las mismas fechas). Se consulta el precio de cada tamaño de grupo y se suman.
+special_search:
+  origin: BUE                  # Ezeiza y Aeroparque; ida y vuelta pueden usar aeropuertos distintos
+  destination: GIG
+  depart_dates: [2027-01-01, 2027-01-02]
+  return_dates: [2027-01-09, 2027-01-10, 2027-01-11, 2027-01-12, 2027-01-13]
+  splits: [[1, 3], [2, 2], [1, 1, 2], [4]]   # formas de repartir a las 4 personas en reservas
+  max_stops: 1
+  top_n: 10                    # combinaciones que se listan en el mail
+  links_for_top: 3             # links de reserva para las 3 mejores combinaciones
+
 schedule:
   stop_after: 2027-01-10       # después de esta fecha la corrida termina sin consultar
 

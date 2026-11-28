@@ -29,6 +29,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--slot", choices=["auto", "morning", "night"], default="auto",
                    help="corrida de la mañana (top + rotación) o de la noche (seguimiento + fechas nuevas); "
                         "auto = night desde las 14:00 hora argentina")
+    p.add_argument("--special", action="store_true",
+                   help="búsqueda especial de config.yaml > special_search (no corre el monitoreo regular)")
     p.add_argument("-v", "--verbose", action="store_true", help="logging detallado")
     return p.parse_args(argv)
 
@@ -72,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
     usage = Store.open(cfg.database.path) if args.dry_run else None
     notifier = LogNotifier() if args.dry_run else build_notifier(cfg, secrets)
     try:
+        if args.special:
+            from .special import run_special
+            return run_special(cfg, store, make_source(cfg, secrets), notifier, clock=utcnow, dry_run=args.dry_run,
+                               usage=usage)
         runner = Runner(cfg, store, make_source(cfg, secrets), notifier, dry_run=args.dry_run, usage=usage)
         slot = slot_for(utcnow()) if args.slot == "auto" else args.slot
         log.info("Corrida: %s", slot)

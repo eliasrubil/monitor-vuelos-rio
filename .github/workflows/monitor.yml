@@ -12,6 +12,10 @@ on:
         type: choice
         options: [auto, morning, night]
         default: auto
+      special:
+        description: "Búsqueda especial (config.yaml > special_search): solo ese viaje, no corre el monitoreo regular"
+        type: boolean
+        default: false
       dry_run:
         description: "Dry run: hasta dry_run_max_queries consultas; no guarda precios ni alerta (sí suma al contador de uso)"
         type: boolean
@@ -64,12 +68,14 @@ jobs:
           IN_TEST_ALERT: ${{ inputs.test_alert }}
           IN_DEMO_ALERT: ${{ inputs.demo_alert }}
           IN_SLOT: ${{ inputs.slot }}
+          IN_SPECIAL: ${{ inputs.special }}
         run: |
           args=(--slot "${IN_SLOT:-auto}")
           if [ "$IN_DEMO_ALERT" = "true" ]; then args+=(--demo-alert); fi
           if [ "$IN_TEST_ALERT" = "true" ]; then args+=(--test-alert); fi
           if [ "$IN_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$IN_FULL_SCAN" = "true" ]; then args+=(--full-scan); fi
+          if [ "$IN_SPECIAL" = "true" ]; then args+=(--special); fi
           python -m monitor "${args[@]}"
 
       # También en dry-run: las requests se cobran y el contador de uso vive en la base.

@@ -219,6 +219,15 @@ cualquier valor secreto que aparezca en un mensaje de log.
 `concurrency` evita que dos corridas se superpongan. El commit de la base lleva `[skip ci]`, así no dispara
 los tests.
 
+### Búsqueda especial (viaje puntual)
+
+`python -m monitor --special` (o **Run workflow** con **special**) corre solo la búsqueda de
+`config.yaml > special_search` y no el monitoreo regular: un viaje con fechas fijas (hoy BUE <-> GIG, ida 01 o 02/01,
+vuelta 09 a 13/01) para 4 personas repartidas en reservas separadas (1+3, 2+2, 1+1+2 o 4). Consulta el precio de
+ida y vuelta para grupos de 1, 2, 3 y 4 personas en cada par de fechas (40 consultas), suma cada reparto y manda un
+email con las 10 combinaciones más baratas (con links de reserva de las 3 primeras) y un resumen por Telegram. Cada
+búsqueda se compara con la anterior. Los precios quedan en la tabla `special_quotes`.
+
 ### 6. Primera corrida
 
 En **Actions → Monitor de vuelos → Run workflow** hay tres opciones:
