@@ -36,7 +36,7 @@ def test_special_search_combines_groups(raw_config, tmp_path):
     cfg = make_config(raw_config, database={"path": str(tmp_path / "p.db")}, special_search={
         "depart_dates": ["2027-01-01", "2027-01-02"],
         "return_dates": ["2027-01-09", "2027-01-10", "2027-01-11", "2027-01-12", "2027-01-13"],
-        "splits": [[1, 3], [2, 2], [1, 1, 2], [4]]})
+        "splits": [[1, 3], [2, 2], [1, 1, 2], [4]], "min_days": 0})
     # 1 persona 300, 2 personas 280 c/u, 3 personas 320 c/u, 4 personas 350 c/u
     src = GroupSource({1: 300, 2: 280, 3: 320, 4: 350}, missing={(D(2027, 1, 1), D(2027, 1, 9), 2)})
     tg, mail = FakeChannel("telegram"), FakeChannel("email")
@@ -66,4 +66,19 @@ def test_special_search_combines_groups(raw_config, tmp_path):
     tg.sent.clear(); mail.sent.clear()
     run_special(cfg, store, src2, Notifier([tg, mail]), clock=clock)
     assert "bajó USD 20 vs. la búsqueda anterior" in mail.sent[0][1]
+    store.close()
+
+
+def test_special_search_min_days(raw_config, tmp_path):
+    cfg = make_config(raw_config, database={"path": str(tmp_path / "p.db")}, special_search={
+        "depart_dates": ["2027-01-01", "2027-01-02"],
+        "return_dates": ["2027-01-09", "2027-01-10", "2027-01-11", "2027-01-12", "2027-01-13"],
+        "min_days": 8})
+    src = GroupSource({1: 300, 2: 280, 3: 320, 4: 350})
+    store = Store.open(cfg.database.path)
+    run_special(cfg, store, src, Notifier([FakeChannel("telegram"), FakeChannel("email")]),
+                clock=lambda: dt.datetime(2026, 11, 29, 14, tzinfo=dt.timezone.utc))
+    pairs = {(q.depart, q.ret) for q in src.calls}
+    assert len(pairs) == 9 and (D(2027, 1, 2), D(2027, 1, 9)) not in pairs
+    assert all((r - d).days >= 8 for d, r in pairs) and len(src.calls) == 36
     store.close()
