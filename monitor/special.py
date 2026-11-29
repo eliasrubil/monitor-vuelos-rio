@@ -80,7 +80,7 @@ def run_special(cfg: Config, store: Store, source: PriceSource, notifier: Notifi
     usage = usage or store
     store.conn.executescript(SPECIAL_SCHEMA)
     now = clock()
-    pairs = [(d, r) for d in sp.depart_dates for r in sp.return_dates if r > d]
+    pairs = [(d, r) for d in sp.depart_dates for r in sp.return_dates if r > d and (r - d).days >= sp.min_days]
     sizes = sorted({n for split in sp.splits for n in split if n > 0})
     queries = [(d, r, n) for d, r in pairs for n in sizes]
     if dry_run:
@@ -223,7 +223,7 @@ def special_report(cfg: Config, now: dt.datetime, combos: list[Combo], found: di
     lines = [
         f"Búsqueda del {ar_time(now)}",
         f"Ida: {', '.join(f'{d:%d/%m}' for d in sp.depart_dates)} · vuelta: "
-        f"{', '.join(f'{d:%d/%m}' for d in sp.return_dates)} · repartos: "
+        f"{', '.join(f'{d:%d/%m}' for d in sp.return_dates)} · mínimo {sp.min_days} días · repartos: "
         f"{', '.join(split_text(tuple(x for x in s if x)) for s in sp.splits)} · máximo {sp.max_stops} escala/s",
         "Cada grupo es una reserva aparte: puede ir en otro vuelo u horario, con las mismas fechas. Precios en USD "
         "con impuestos, total de cada reserva.",

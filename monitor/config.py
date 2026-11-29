@@ -131,6 +131,7 @@ class SpecialSearchConfig:
     return_dates: list = field(default_factory=list)
     splits: list = field(default_factory=lambda: [[1, 3], [2, 2], [1, 1, 2], [4]])
     max_stops: int = 1
+    min_days: int = 0                # días mínimos entre ida y vuelta
     top_n: int = 10
     links_for_top: int = 3           # links de reserva para los grupos de las N mejores combinaciones
 
